@@ -5,9 +5,11 @@
  * Настройки конкретного сайта — в core/config/ai-editor.php (пример — ai-editor.example.php).
  * Ключ, IP и пользователь — в системных настройках MODX:
  * ai_editor.api_key, ai_editor.allowed_ips, ai_editor.user.
+ * Закрытый сайт (site_status = Нет): API работает по ключу, посетители видят 503.
+ * Запретить — системная настройка ai_editor.allow_offline = Нет.
  */
 return [
-    'version' => '1.5.1',
+    'version' => '1.6.0',
 
     // TV блоков страницы (MIGX). Поля и типы берутся из формы MIGX на сайте.
     'blocks_tv' => 97,

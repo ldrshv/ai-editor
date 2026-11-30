@@ -3,6 +3,7 @@
 namespace AiEditor\Controllers;
 
 use AiEditor\Exceptions\ApiException;
+use AiEditor\Services\Access;
 use Throwable;
 
 /**
@@ -21,7 +22,7 @@ abstract class Controller extends \Zoomx\Controllers\Controller
         zoomx()->autoloadResource(false);
 
         try {
-            $this->authorize();
+            Access::check($this->modx);
             $result = $action();
 
             $data = is_array($result) && array_key_exists('data', $result)
@@ -83,57 +84,6 @@ abstract class Controller extends \Zoomx\Controllers\Controller
     protected function query(string $key, $default = null)
     {
         return $_GET[$key] ?? $default;
-    }
-
-    private function authorize(): void
-    {
-        $expected = trim((string) $this->modx->getOption('ai_editor.api_key', null, ''));
-
-        if ($expected === '') {
-            throw new ApiException('UNAUTHORIZED', 'Ключ ai_editor.api_key не настроен', 401);
-        }
-
-        $token = $this->bearerToken();
-
-        if ($token === null || !hash_equals($expected, $token)) {
-            throw new ApiException('UNAUTHORIZED', 'Неверный ключ доступа', 401);
-        }
-
-        $allowed = array_filter(array_map(
-            'trim',
-            explode(',', (string) $this->modx->getOption('ai_editor.allowed_ips', null, ''))
-        ));
-
-        if ($allowed !== [] && !in_array((string) ($_SERVER['REMOTE_ADDR'] ?? ''), $allowed, true)) {
-            throw new ApiException('FORBIDDEN_IP', 'Доступ с этого IP запрещён', 403);
-        }
-    }
-
-    private function bearerToken(): ?string
-    {
-        $header = '';
-
-        foreach (['HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION'] as $key) {
-            if (!empty($_SERVER[$key])) {
-                $header = (string) $_SERVER[$key];
-                break;
-            }
-        }
-
-        if ($header === '' && function_exists('getallheaders')) {
-            foreach ((array) getallheaders() as $name => $value) {
-                if (strcasecmp((string) $name, 'Authorization') === 0) {
-                    $header = (string) $value;
-                    break;
-                }
-            }
-        }
-
-        if (preg_match('/^Bearer\s+(.+)$/i', trim($header), $matches) !== 1) {
-            return null;
-        }
-
-        return trim($matches[1]);
     }
 
     private function json(array $data, int $status = 200)
